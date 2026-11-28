@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LTT BD — Companion</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #1d4ed8;
+      --brand-dark: #1e40af;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --ok: #15803d;
+      --border: #dbe3ee;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+
+    /* Join Screen */
+    .join-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .join-card {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 28px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .brand-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--brand);
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .join-card h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      font-weight: 800;
+    }
+    .join-card p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .big-input {
+      width: 100%;
+      padding: 18px 18px;
+      font-size: 22px;
+      font-weight: 600;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      outline: none;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .big-input:focus { border-color: var(--brand); }
+    .big-btn {
+      width: 100%;
+      padding: 18px 20px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      background: var(--brand);
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.3);
+    }
+    .big-btn:active { transform: scale(0.98); }
+
+    /* Main App */
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+    .topbar-title { font-weight: 800; font-size: 19px; }
+    .topbar-sub { font-size: 14px; color: #93c5fd; }
+    .gps-pill {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .gps-on { background: #16a34a; color: #fff; }
+    .gps-off { background: #475569; color: #fff; }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Giant SOS Button */
+    .sos-btn {
+      width: 100%;
+      padding: 20px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(220, 38, 38, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .sos-active-box {
+      background: #fef2f2;
+      border: 3px solid #dc2626;
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .sos-active-title {
+      color: #b91c1c;
+      font-size: 20px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .sos-ack-badge {
+      display: inline-block;
+      background: #15803d;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .safe-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: #15803d;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Important Info */
+    .notice-box {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #78350f;
+      margin-bottom: 12px;
+    }
+    .info-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid #eef2f7;
+    }
+    .info-label { font-size: 14px; color: var(--muted); font-weight: 700; }
+    .info-val { font-size: 18px; font-weight: 800; color: var(--ink); }
+    .action-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+    }
+    .action-chip.green { background: #15803d; }
+
+    /* Map */
+    #guest-map {
+      width: 100%;
+      height: 300px;
+      border-radius: 16px;
+      z-index: 1;
+    }
+    .map-tools {
+      display: flex;
+      gap: 8px;
+    }
+    .small-btn {
+      background: #eff6ff;
+      color: var(--brand);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Fast Chat */
+    .chat-box {
+      height: 290px;
+      overflow-y: auto;
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      max-width: 86%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 17px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .msg-me {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+    .msg-other {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+    .msg-admin {
+      align-self: flex-start;
+      background: #451a03;
+      color: #fef3c7;
+      border: 2px solid #f59e0b;
+    }
+    .msg-meta {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-bottom: 3px;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+    .chat-input {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 18px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--brand); }
+    .chat-send {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 0 20px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Bottom Logout */
+    .logout-wrap {
+      text-align: center;
+      padding: 10px 0 30px;
+    }
+    .logout-btn {
+      background: #fff;
+      color: #b91c1c;
+      border: 2px solid #fecaca;
+      border-radius: 14px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .config-err {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 2px solid #f87171;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SUPER SIMPLE JOIN SCREEN (ONLY NAME!) -->
+  <div id="join-screen" class="join-wrap">
+    <div class="join-card">
+      <div class="brand-pill">LTT BD COMPANION</div>
+      <h1>Welcome!</h1>
+      <p>Type your name below and tap <strong>Join</strong>.</p>
+      <div id="join-error" class="config-err hidden"></div>
+      <form id="join-form">
+        <input id="name-input" class="big-input" type="text" placeholder="Your Name" required autocomplete="name" />
+        <button id="join-btn" class="big-btn" type="submit">Join Now</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MAIN GUEST SCREEN -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <div>
+        <div id="hdr-tour-title" class="topbar-title">LTT BD Companion</div>
+        <div id="hdr-guest-name" class="topbar-sub">Joined</div>
+      </div>
+      <button id="gps-toggle-btn" class="gps-pill gps-on" type="button">GPS: ON</button>
+    </header>
+
+    <main class="container">
+      <!-- GIANT SOS AREA -->
+      <div id="sos-idle-wrap">
+        <button id="sos-trigger-btn" class="sos-btn" type="button">🚨 I NEED HELP (SOS)</button>
+      </div>
+      <div id="sos-active-wrap" class="sos-active-box hidden">
+        <div class="sos-active-title">🚨 HELP REQUEST SENT TO TOUR LEADER</div>
+        <div id="sos-ack-badge" class="sos-ack-badge hidden">✅ Tour Leader Has Seen Your Alert</div>
+        <p style="margin:6px 0 12px;font-size:16px;">Please stay where you are. Your location has been shared.</p>
+        <button id="sos-safe-btn" class="safe-btn" type="button">I Am Safe Now (Close SOS)</button>
+      </div>
+
+      <!-- IMPORTANT INFO -->
+      <section class="card">
+        <h2 class="card-title">📋 Important Information</h2>
+        <div id="info-notice" class="notice-box">Stay together and tap I NEED HELP anytime you need us.</div>
+        <div class="info-row">
+          <div>
+            <div class="info-label">Tour Leader</div>
+            <div id="info-leader" class="info-val">Tour Leader</div>
+          </div>
+          <a id="btn-call-leader" class="action-chip green" href="tel:">📞 Call Leader</a>
+        </div>
+        <div class="info-row">
+          <div>
+            <div class="info-label">Hotel</div>
+            <div id="info-hotel" class="info-val">Hotel details coming soon</div>
+            <div id="info-hotel-addr" style="font-size:15px;color:#475569;"></div>
+          </div>
+          <a id="btn-hotel-dir" class="action-chip hidden" target="_blank" rel="noopener">🗺️ Directions</a>
+        </div>
+      </section>
+
+      <!-- LIVE STREET MAP -->
+      <section class="card">
+        <div class="card-title">
+          <span>📍 Live Group Map</span>
+          <div class="map-tools">
+            <button id="btn-center-me" class="small-btn" type="button">My Pin</button>
+            <button id="btn-toggle-map" class="small-btn" type="button">Satellite</button>
+          </div>
+        </div>
+        <div id="guest-map"></div>
+        <div id="gps-status-text" style="margin-top:8px;font-size:14px;color:#475569;font-weight:600;">
+          Getting your GPS location...
+        </div>
+      </section>
+
+      <!-- FAST LIVE CHAT -->
+      <section class="card">
+        <h2 class="card-title">💬 Group Chat</h2>
+        <div id="chat-feed" class="chat-box"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="chat-input" type="text" placeholder="Type a message..." autocomplete="off" />
+          <button class="chat-send" type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- LOG OUT AT BOTTOM -->
+      <div class="logout-wrap">
+        <button id="logout-btn" class="logout-btn" type="button">Log Out</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script>
+    (function () {
+      const cfg = window.LTT_CONFIG || {};
+      const STORAGE_KEY = 'ltt_simple_guest_v1';
+
+      const joinScreen = document.getElementById('join-screen');
+      const appScreen = document.getElementById('app-screen');
+      const joinForm = document.getElementById('join-form');
+      const nameInput = document.getElementById('name-input');
+      const joinError = document.getElementById('join-error');
+      const joinBtn = document.getElementById('join-btn');
+
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY.includes('PASTE_YOUR')) {
+        joinError.textContent = 'Setup needed: Paste your Supabase URL and anon public key into config.js first.';
+        joinError.classList.remove('hidden');
+        return;
+      }
+
+      const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+      let me = null; // { id, name, sharing_enabled }
+      let myCoords = null;
+      let activeSos = null;
+      let map = null;
+      let tileLayer = null;
+      let mapMode = 'street';
+      let markersLayer = null;
+      let gpsTimer = null;
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Auto-login if name already saved in browser
+      const savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        try {
+          const parsed = JSON.parse(savedRaw);
+          if (parsed && parsed.id && parsed.name) {
+            me = parsed;
+            enterApp();
+          }
+        } catch {}
+      }
+
+      joinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) return;
+        joinBtn.disabled = true;
+        joinBtn.textContent = 'Joining...';
+        joinError.classList.add('hidden');
+
+        try {
+          const { data, error } = await sb
+            .from('simple_guests')
+            .insert({ name, sharing_enabled: true })
+            .select('*')
+            .single();
+
+          if (error) throw error;
+          me = { id: data.id, name: data.name, sharing_enabled: true };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(me));
+          enterApp();
+        } catch (err) {
+          joinError.textContent = 'Could not join: ' + (err.message || 'Check Supabase setup.');
+          joinError.classList.remove('hidden');
+          joinBtn.disabled = false;
+          joinBtn.textContent = 'Join Now';
+        }
+      });
+
+      async function enterApp() {
+        joinScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        document.getElementById('hdr-guest-name').textContent = 'Hello, ' + me.name;
+        updateGpsButton();
+
+        // Ensure our guest row still exists in DB (in case admin cleared data)
+        const { data: existing } = await sb.from('simple_guests').select('id').eq('id', me.id).maybeSingle();
+        if (!existing) {
+          const { data: recreated } = await sb
+            .from('simple_guests')
+            .insert({ name: me.name, sharing_enabled: me.sharing_enabled !== false })
+            .select('*')
+            .single();
+          if (recreated) {
+            me.id = recreated.id;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(me));
+          }
+        }
+
+        initMap();
+        await Promise.all([loadInfo(), loadGuests(), loadMessages(), loadMySos()]);
+        startGpsLoop();
+        subscribeRealtime();
+      }
+
+      function initMap() {
+        if (map) return;
+        map = L.map('guest-map', { center: [23.8103, 90.4125], zoom: 13 });
+        tileLayer = L.tileLayer(cfg.STREET_TILE_URL, {
+          attribution: cfg.STREET_ATTRIBUTION || '&copy; OpenStreetMap',
+          maxZoom: 19
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      }
+
+      document.getElementById('btn-toggle-map').addEventListener('click', () => {
+        if (!map) return;
+        map.removeLayer(tileLayer);
+        if (mapMode === 'street') {
+          mapMode = 'satellite';
+          tileLayer = L.tileLayer(cfg.SATELLITE_TILE_URL, { maxZoom: 19 }).addTo(map);
+          document.getElementById('btn-toggle-map').textContent = 'Street';
+        } else {
+          mapMode = 'street';
+          tileLayer = L.tileLayer(cfg.STREET_TILE_URL, { maxZoom: 19 }).addTo(map);
+          document.getElementById('btn-toggle-map').textContent = 'Satellite';
+        }
+      });
+
+      document.getElementById('btn-center-me').addEventListener('click', () => {
+        if (map && myCoords) map.setView([myCoords.lat, myCoords.lng], 16);
+      });
+
+      async function loadInfo() {
+        const { data } = await sb.from('simple_info').select('*').eq('id', 'main').maybeSingle();
+        if (!data) return;
+        document.getElementById('hdr-tour-title').textContent = data.tour_title || 'LTT BD Companion';
+        document.getElementById('info-notice').textContent = data.meeting_note || 'Stay together!';
+        document.getElementById('info-leader').textContent = `${data.leader_name || 'Tour Leader'} (${data.leader_phone || ''})`;
+        const callBtn = document.getElementById('btn-call-leader');
+        if (data.leader_phone) {
+          callBtn.href = 'tel:' + data.leader_phone;
+          callBtn.classList.remove('hidden');
+        } else {
+          callBtn.classList.add('hidden');
+        }
+        document.getElementById('info-hotel').textContent = data.hotel_name || 'Hotel details pending';
+        document.getElementById('info-hotel-addr').textContent = data.hotel_address || '';
+        const dirBtn = document.getElementById('btn-hotel-dir');
+        if (data.hotel_name && !data.hotel_name.toLowerCase().includes('coming soon')) {
+          dirBtn.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(data.hotel_name + ' ' + (data.hotel_address || ''));
+          dirBtn.classList.remove('hidden');
+        } else {
+          dirBtn.classList.add('hidden');
+        }
+      }
+
+      async function loadGuests() {
+        const { data } = await sb.from('simple_guests').select('*').order('last_seen_at', { ascending: false });
+        if (!data || !markersLayer) return;
+        markersLayer.clearLayers();
+        const pts = [];
+        data.forEach((g) => {
+          if (typeof g.latitude !== 'number' || typeof g.longitude !== 'number') return;
+          const isMe = g.id === me.id;
+          pts.push([g.latitude, g.longitude]);
+          const icon = L.divIcon({
+            className: '',
+            html: `<div style="background:${isMe ? '#1d4ed8' : '#0f766e'};color:#fff;font-weight:800;font-size:13px;padding:4px 9px;border-radius:999px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.35);white-space:nowrap;">${escapeHtml(g.name)}</div>`,
+            iconSize: [0, 0]
+          });
+          L.marker([g.latitude, g.longitude], { icon })
+            .bindPopup(`<strong>${escapeHtml(g.name)}</strong><br/>Updated: ${new Date(g.last_seen_at).toLocaleTimeString()}`)
+            .addTo(markersLayer);
+        });
+        if (pts.length > 0 && !myCoords) {
+          map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15 });
+        }
+      }
+
+      function updateGpsButton() {
+        const btn = document.getElementById('gps-toggle-btn');
+        if (me.sharing_enabled !== false) {
+          btn.textContent = 'GPS: ON';
+          btn.className = 'gps-pill gps-on';
+        } else {
+          btn.textContent = 'GPS: OFF';
+          btn.className = 'gps-pill gps-off';
+        }
+      }
+
+      document.getElementById('gps-toggle-btn').addEventListener('click', async () => {
+        me.sharing_enabled = me.sharing_enabled === false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(me));
+        updateGpsButton();
+        await sb.from('simple_guests').update({ sharing_enabled: me.sharing_enabled, last_seen_at: new Date().toISOString() }).eq('id', me.id);
+        if (me.sharing_enabled) pingGps();
+        else document.getElementById('gps-status-text').textContent = 'Location sharing is paused.';
+      });
+
+      function pingGps() {
+        if (me.sharing_enabled === false) return;
+        if (!('geolocation' in navigator)) {
+          document.getElementById('gps-status-text').textContent = 'GPS not supported on this browser.';
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            const firstFix = !myCoords;
+            myCoords = { lat: latitude, lng: longitude };
+            if (firstFix && map) map.setView([latitude, longitude], 16);
+            document.getElementById('gps-status-text').textContent = '✅ Live GPS shared · ' + new Date().toLocaleTimeString();
+            await sb
+              .from('simple_guests')
+              .update({ latitude, longitude, accuracy, sharing_enabled: true, last_seen_at: new Date().toISOString() })
+              .eq('id', me.id);
+          },
+          () => {
+            document.getElementById('gps-status-text').textContent = '⚠️ Please allow Location permission in your phone browser.';
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      function startGpsLoop() {
+        pingGps();
+        gpsTimer = setInterval(pingGps, (cfg.GPS_INTERVAL_SECONDS || 20) * 1000);
+      }
+
+      // SOS
+      async function loadMySos() {
+        const { data } = await sb
+          .from('simple_sos')
+          .select('*')
+          .eq('guest_id', me.id)
+          .in('status', ['active', 'acknowledged'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        activeSos = data || null;
+        renderSos();
+      }
+
+      function renderSos() {
+        const idleWrap = document.getElementById('sos-idle-wrap');
+        const activeWrap = document.getElementById('sos-active-wrap');
+        const ackBadge = document.getElementById('sos-ack-badge');
+        if (activeSos) {
+          idleWrap.classList.add('hidden');
+          activeWrap.classList.remove('hidden');
+          if (activeSos.status === 'acknowledged') ackBadge.classList.remove('hidden');
+          else ackBadge.classList.add('hidden');
+        } else {
+          idleWrap.classList.remove('hidden');
+          activeWrap.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('sos-trigger-btn').addEventListener('click', async () => {
+        const { data } = await sb
+          .from('simple_sos')
+          .insert({
+            guest_id: me.id,
+            guest_name: me.name,
+            note: 'Requested immediate help',
+            latitude: myCoords ? myCoords.lat : null,
+            longitude: myCoords ? myCoords.lng : null,
+            status: 'active'
+          })
+          .select('*')
+          .single();
+        if (data) {
+          activeSos = data;
+          renderSos();
+        }
+      });
+
+      document.getElementById('sos-safe-btn').addEventListener('click', async () => {
+        if (!activeSos) return;
+        await sb.from('simple_sos').update({ status: 'resolved', updated_at: new Date().toISOString() }).eq('id', activeSos.id);
+        activeSos = null;
+        renderSos();
+      });
+
+      // Fast Live Chat
+      const chatFeed = document.getElementById('chat-feed');
+      const renderedMsgIds = new Set();
+
+      function appendMessage(m) {
+        if (renderedMsgIds.has(m.id)) return;
+        renderedMsgIds.add(m.id);
+        const div = document.createElement('div');
+        const isMe = m.sender_id === me.id;
+        div.className = 'msg ' + (m.sender_role === 'admin' ? 'msg-admin' : isMe ? 'msg-me' : 'msg-other');
+        const t = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        div.innerHTML = `<div class="msg-meta">${escapeHtml(isMe ? 'You' : m.sender_name)} · ${t}</div><div>${escapeHtml(m.message)}</div>`;
+        chatFeed.appendChild(div);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      }
+
+      async function loadMessages() {
+        const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(100);
+        chatFeed.innerHTML = '';
+        renderedMsgIds.clear();
+        (data || []).forEach(appendMessage);
+      }
+
+      document.getElementById('chat-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        const { data } = await sb
+          .from('simple_messages')
+          .insert({ sender_id: me.id, sender_name: me.name, sender_role: 'guest', message: text })
+          .select('*')
+          .single();
+        if (data) appendMessage(data);
+      });
+
+      // Realtime Subscriptions (near-zero delay!)
+      function subscribeRealtime() {
+        sb.channel('ltt-simple-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_guests' }, () => loadGuests())
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'simple_messages' }, (payload) => {
+            if (payload.new) appendMessage(payload.new);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_sos' }, () => loadMySos())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_info' }, () => loadInfo())
+          .subscribe();
+      }
+
+      // Log out
+      document.getElementById('logout-btn').addEventListener('click', async () => {
+        if (gpsTimer) clearInterval(gpsTimer);
+        await sb.from('simple_guests').update({ sharing_enabled: false }).eq('id', me.id);
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      });
+    })();
+  </script>
+</body>
+</html>
