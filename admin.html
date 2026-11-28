@@ -3,145 +3,251 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LTT BD — Live Admin Panel</title>
+  <meta name="theme-color" content="#070d1a" />
+  <title>LTT BD — Live Operations Command</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --card: #1e293b;
+      --bg: #070d1a;
+      --panel: #0f172a;
+      --card: #162036;
       --ink: #f8fafc;
       --muted: #94a3b8;
       --brand: #2563eb;
       --danger: #dc2626;
       --ok: #16a34a;
       --warn: #d97706;
-      --border: #334155;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 20px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
+      -webkit-font-smoothing: antialiased;
     }
     .hidden { display: none !important; }
 
-    /* PIN Gate */
+    /* ================= PIN SCREEN ================= */
     .pin-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.25), transparent 45%),
+        linear-gradient(160deg, #070d1a 0%, #0f172a 100%);
     }
     .pin-card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 30px;
-      max-width: 380px;
+      border-radius: 26px;
+      padding: 36px 28px;
+      max-width: 390px;
       width: 100%;
       text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+    }
+    .pin-logo {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .pin-input {
       width: 100%;
-      padding: 14px;
-      font-size: 20px;
+      padding: 15px;
+      font-size: 22px;
+      font-weight: 700;
       text-align: center;
-      border-radius: 12px;
+      letter-spacing: 0.2em;
+      border-radius: 14px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: #070d1a;
       color: #fff;
-      margin: 14px 0;
+      margin: 16px 0;
+      outline: none;
     }
+    .pin-input:focus { border-color: #3b82f6; }
+
+    /* ================= BUTTONS ================= */
     .btn {
       border: none;
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 10px 16px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
+      font-family: inherit;
       cursor: pointer;
       color: #fff;
-      background: var(--brand);
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.12s, transform 0.12s;
     }
-    .btn.red { background: var(--danger); }
-    .btn.green { background: var(--ok); }
-    .btn.amber { background: var(--warn); }
-    .btn.ghost { background: #334155; }
+    .btn:active { transform: scale(0.97); }
+    .btn.red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn.amber { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+    .btn.ghost { background: #1e293b; border: 1px solid var(--border); color: #e2e8f0; }
 
-    /* Header */
+    /* ================= TOP HEADER ================= */
     header {
-      background: var(--panel);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+    .hdr-inner {
+      max-width: 1440px;
+      margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
-    .hdr-title { font-size: 18px; font-weight: 900; }
+    .hdr-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hdr-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hdr-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .hdr-sub { font-size: 12px; color: #4ade80; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .live-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #22c55e;
-      margin-right: 6px;
+      box-shadow: 0 0 8px #22c55e;
     }
 
-    /* Layout */
-    .grid {
-      max-width: 1400px;
+    /* ================= KPI STRIP ================= */
+    .shell {
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
       gap: 16px;
     }
-    @media (max-width: 960px) {
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+
+    /* ================= SOS BAR ================= */
+    .sos-item {
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.9), rgba(69, 10, 10, 0.95));
+      border: 2px solid #ef4444;
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(220, 38, 38, 0.28);
+      margin-bottom: 10px;
+    }
+
+    /* ================= MAIN GRID ================= */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) {
       .grid { grid-template-columns: 1fr; }
     }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
+      border-radius: var(--radius);
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .panel-hdr {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       font-size: 15px;
       font-weight: 800;
     }
     #admin-map {
       width: 100%;
-      height: 440px;
-      border-radius: 14px;
+      height: 460px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
       z-index: 1;
     }
 
-    /* SOS Banner */
-    .sos-item {
-      background: #450a0a;
-      border: 2px solid #ef4444;
-      border-radius: 14px;
-      padding: 12px 14px;
+    /* ================= GUEST ROSTER ================= */
+    .filter-bar {
       display: flex;
       flex-wrap: wrap;
+      gap: 8px;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
     }
-
-    /* Guest List */
+    .filter-chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #3b82f6;
+    }
     .guest-list {
-      max-height: 290px;
+      max-height: 310px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -150,66 +256,79 @@
     .guest-row {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 14px;
+      padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      transition: border-color 0.15s;
     }
+    .guest-row:hover { border-color: rgba(59, 130, 246, 0.55); }
     .badge {
       display: inline-block;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
       padding: 3px 8px;
       border-radius: 999px;
+      letter-spacing: 0.04em;
     }
-    .badge-live { background: #14532d; color: #86efac; }
-    .badge-off { background: #334155; color: #cbd5e1; }
+    .badge-live { background: rgba(22, 163, 74, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-off { background: rgba(100, 116, 139, 0.25); color: #cbd5e1; }
+    .badge-sos { background: rgba(220, 38, 38, 0.3); color: #fecaca; border: 1px solid #ef4444; }
 
-    /* Chat */
+    /* ================= CHAT ================= */
     .chat-feed {
-      height: 260px;
+      height: 290px;
       overflow-y: auto;
-      background: #020617;
+      background: #060b16;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
+      border-radius: 16px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      scroll-behavior: smooth;
     }
     .msg {
-      max-width: 85%;
-      padding: 8px 12px;
-      border-radius: 12px;
+      max-width: 86%;
+      padding: 9px 13px;
+      border-radius: 14px;
       font-size: 14px;
+      line-height: 1.4;
+      word-break: break-word;
     }
-    .msg-admin { align-self: flex-end; background: #2563eb; color: #fff; }
-    .msg-guest { align-self: flex-start; background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
-    .msg-meta { font-size: 11px; opacity: 0.75; font-weight: 700; margin-bottom: 2px; }
+    .msg-admin { align-self: flex-end; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+    .msg-guest { align-self: flex-start; background: #1e293b; color: #f8fafc; border: 1px solid var(--border); }
+    .msg-meta { font-size: 11px; opacity: 0.78; font-weight: 700; margin-bottom: 2px; }
     .row-form { display: flex; gap: 8px; }
     .inp {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 11px 13px;
+      border-radius: 11px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: #070d1a;
       color: #fff;
       font-size: 14px;
+      font-family: inherit;
+      outline: none;
     }
-    .presets { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .inp:focus { border-color: #3b82f6; }
+    .presets { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .presets::-webkit-scrollbar { display: none; }
     .preset-btn {
-      background: #1e293b;
+      background: #162036;
       color: #93c5fd;
-      border: 1px solid #334155;
+      border: 1px solid rgba(59, 130, 246, 0.3);
       border-radius: 999px;
       padding: 6px 12px;
       font-size: 12px;
       font-weight: 700;
+      font-family: inherit;
       white-space: nowrap;
       cursor: pointer;
     }
+    .preset-btn:hover { background: #1e3a8a; color: #fff; }
   </style>
 </head>
 <body>
@@ -217,12 +336,19 @@
   <!-- PIN LOGIN -->
   <div id="pin-screen" class="pin-wrap">
     <div class="pin-card">
-      <h2 style="margin:0 0 6px;">LTT BD Admin Panel</h2>
-      <p style="margin:0;color:var(--muted);font-size:14px;">Enter Admin PIN to view live map &amp; guests</p>
-      <div id="pin-err" style="color:#f87171;font-size:13px;margin-top:8px;"></div>
+      <div class="pin-logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="30" height="30" fill="none">
+          <path d="M8 29C13 29 14 22 19 22C24 22 24 12 32 10" stroke="white" stroke-width="3" stroke-linecap="round" />
+          <circle cx="8" cy="29" r="3.4" fill="#8EF0D4" />
+          <circle cx="32" cy="10" r="3.8" fill="white" />
+        </svg>
+      </div>
+      <h2 style="margin:0 0 6px;font-size:22px;font-weight:800;">LTT BD Operations</h2>
+      <p style="margin:0;color:var(--muted);font-size:14px;">Enter Admin PIN to open the live command map</p>
+      <div id="pin-err" style="color:#f87171;font-size:13px;font-weight:700;margin-top:10px;"></div>
       <form id="pin-form">
-        <input id="pin-input" class="pin-input" type="password" placeholder="Enter PIN" required />
-        <button class="btn" style="width:100%;padding:14px;font-size:16px;" type="submit">Open Live Admin</button>
+        <input id="pin-input" class="pin-input" type="password" placeholder="••••" required autofocus />
+        <button class="btn" style="width:100%;padding:14px;font-size:15px;" type="submit">Open Live Command &rarr;</button>
       </form>
     </div>
   </div>
@@ -230,65 +356,115 @@
   <!-- LIVE ADMIN DASHBOARD -->
   <div id="admin-screen" class="hidden">
     <header>
-      <div class="hdr-title"><span class="live-dot"></span>LTT BD — Live Elderly Companion Admin</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="btn-fit" class="btn ghost" type="button">Fit All Pins</button>
-        <button id="btn-map-mode" class="btn ghost" type="button">Satellite View</button>
-        <button id="btn-clear-all" class="btn red" type="button">Reset Tour Data</button>
+      <div class="hdr-inner">
+        <div class="hdr-brand">
+          <div class="hdr-logo" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="22" height="22" fill="none">
+              <path d="M8 29C13 29 14 22 19 22C24 22 24 12 32 10" stroke="white" stroke-width="3" stroke-linecap="round" />
+              <circle cx="8" cy="29" r="3.5" fill="#8EF0D4" />
+              <circle cx="32" cy="10" r="3.8" fill="white" />
+            </svg>
+          </div>
+          <div>
+            <div class="hdr-title">LTT BD — Live Command Centre</div>
+            <div class="hdr-sub"><span class="live-dot"></span><span id="rt-status">Realtime Connected</span></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-fit" class="btn ghost" type="button">Fit All Pins</button>
+          <button id="btn-map-mode" class="btn ghost" type="button">Satellite View</button>
+          <button id="btn-clear-all" class="btn red" type="button">Reset Tour</button>
+        </div>
       </div>
     </header>
 
-    <div style="max-width:1400px;margin:12px auto 0;padding:0 16px;" id="sos-container"></div>
+    <main class="shell">
+      <!-- KPI STRIP -->
+      <section class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">Joined Guests</div>
+          <div id="kpi-total" class="kpi-val">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Live GPS Sharing</div>
+          <div id="kpi-live" class="kpi-val" style="color:#4ade80;">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Active SOS Alerts</div>
+          <div id="kpi-sos" class="kpi-val" style="color:#f87171;">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Chat Messages</div>
+          <div id="kpi-msgs" class="kpi-val" style="color:#60a5fa;">0</div>
+        </div>
+      </section>
 
-    <div class="grid">
-      <!-- LEFT: LIVE MAP + GUEST LIST -->
-      <div style="display:flex;flex-direction:column;gap:16px;">
-        <section class="panel">
-          <div class="panel-hdr">
-            <span>📍 All Guests Live on Map (<span id="count-live">0</span> sharing / <span id="count-total">0</span> joined)</span>
-          </div>
-          <div id="admin-map"></div>
-        </section>
+      <!-- ACTIVE SOS ALERTS -->
+      <div id="sos-container"></div>
 
-        <section class="panel">
-          <div class="panel-hdr"><span>👥 Joined Guests (Click to Locate)</span></div>
-          <div id="guest-list" class="guest-list"></div>
-        </section>
-      </div>
-
-      <!-- RIGHT: LIVE CHAT + IMPORTANT INFO EDITOR -->
-      <div style="display:flex;flex-direction:column;gap:16px;">
-        <section class="panel">
-          <div class="panel-hdr"><span>💬 Fast Live Group Chat</span></div>
-          <div class="presets">
-            <button type="button" class="preset-btn" data-text="Please come to the hotel lobby in 10 minutes.">Lobby in 10m</button>
-            <button type="button" class="preset-btn" data-text="Our bus is ready outside. Please walk carefully.">Bus is ready</button>
-            <button type="button" class="preset-btn" data-text="Stay where you are, we are coming to you now.">Coming to you</button>
-          </div>
-          <div id="admin-chat-feed" class="chat-feed"></div>
-          <form id="admin-chat-form" class="row-form">
-            <input id="admin-chat-input" class="inp" type="text" placeholder="Message all guests..." autocomplete="off" />
-            <button class="btn" type="submit">Send</button>
-          </form>
-        </section>
-
-        <section class="panel">
-          <div class="panel-hdr"><span>📋 Update Important Info (Instant on Guest Phones)</span></div>
-          <form id="info-form" style="display:flex;flex-direction:column;gap:8px;">
-            <input id="f-title" class="inp" placeholder="Title (e.g., LTT BD Group Companion)" />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <input id="f-leader-name" class="inp" placeholder="Tour Leader Name" />
-              <input id="f-leader-phone" class="inp" placeholder="Leader Phone (+880...)" />
+      <!-- MAIN 2-COLUMN WORKSPACE -->
+      <div class="grid">
+        <!-- LEFT: LIVE MAP + GUEST ROSTER -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <section class="panel">
+            <div class="panel-hdr">
+              <span>📍 All Guests Live on Map</span>
+              <span style="font-size:12px;color:var(--muted);font-weight:600;">Click any name pin for directions &amp; accuracy</span>
             </div>
-            <input id="f-hotel-name" class="inp" placeholder="Hotel Name" />
-            <input id="f-hotel-addr" class="inp" placeholder="Hotel Address" />
-            <textarea id="f-notice" class="inp" rows="2" placeholder="Important announcement or meeting point..."></textarea>
-            <button class="btn green" type="submit">Save &amp; Broadcast to All Phones</button>
-            <div id="info-saved" style="font-size:12px;color:#4ade80;"></div>
-          </form>
-        </section>
+            <div id="admin-map"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-hdr">
+              <span>👥 Live Guest List</span>
+              <div class="filter-bar">
+                <button type="button" class="filter-chip active" data-filter="all">All</button>
+                <button type="button" class="filter-chip" data-filter="live">Live</button>
+                <button type="button" class="filter-chip" data-filter="offline">Offline</button>
+              </div>
+            </div>
+            <input id="guest-search" class="inp" type="text" placeholder="Search guest by name..." />
+            <div id="guest-list" class="guest-list"></div>
+          </section>
+        </div>
+
+        <!-- RIGHT: FAST LIVE CHAT + IMPORTANT INFO EDITOR -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <section class="panel">
+            <div class="panel-hdr">
+              <span>💬 Fast Live Group Chat</span>
+              <span style="font-size:12px;color:#4ade80;font-weight:700;">Instant Push</span>
+            </div>
+            <div class="presets">
+              <button type="button" class="preset-btn" data-text="Please come to the hotel lobby in 10 minutes.">🏨 Lobby in 10m</button>
+              <button type="button" class="preset-btn" data-text="Our bus is ready outside. Please walk carefully.">🚌 Bus ready</button>
+              <button type="button" class="preset-btn" data-text="Stay right where you are, we are coming to you now.">🧭 Coming to you</button>
+            </div>
+            <div id="admin-chat-feed" class="chat-feed"></div>
+            <form id="admin-chat-form" class="row-form">
+              <input id="admin-chat-input" class="inp" type="text" placeholder="Message all guests..." autocomplete="off" />
+              <button class="btn" type="submit">Send</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-hdr"><span>📋 Important Info (Updates Guest Phones Live)</span></div>
+            <form id="info-form" style="display:flex;flex-direction:column;gap:10px;">
+              <input id="f-title" class="inp" placeholder="Title (e.g., LTT BD Companion)" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="f-leader-name" class="inp" placeholder="Tour Leader Name" />
+                <input id="f-leader-phone" class="inp" placeholder="Leader Phone (+880...)" />
+              </div>
+              <input id="f-hotel-name" class="inp" placeholder="Hotel Name" />
+              <input id="f-hotel-addr" class="inp" placeholder="Hotel Address" />
+              <textarea id="f-notice" class="inp" rows="2" placeholder="Important announcement or meeting point..."></textarea>
+              <button class="btn green" type="submit">Save &amp; Update All Phones</button>
+              <div id="info-saved" style="font-size:12px;color:#4ade80;font-weight:700;"></div>
+            </form>
+          </section>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -313,10 +489,36 @@
       let markersLayer = null;
       let mapMode = 'street';
       let guestsCache = [];
+      let activeSosGuestIds = new Set();
       let initialFitted = false;
+      let statusFilter = 'all';
+      let guestRenderTimer = null;
 
       function escapeHtml(s) {
         return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function timeAgo(iso) {
+        const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+        if (sec < 60) return sec + 's ago';
+        const min = Math.floor(sec / 60);
+        if (min < 60) return min + 'm ago';
+        return Math.floor(min / 60) + 'h ago';
+      }
+
+      function playSosChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.22);
+        } catch {}
       }
 
       if (sessionStorage.getItem('ltt_simple_admin_ok') === '1') {
@@ -338,14 +540,16 @@
         pinScreen.classList.add('hidden');
         adminScreen.classList.remove('hidden');
         initMap();
-        await Promise.all([loadGuests(), loadSos(), loadMessages(), loadInfo()]);
+        await loadSos();
+        await Promise.all([loadGuests(), loadMessages(), loadInfo()]);
         subscribeRealtime();
+        setInterval(() => { loadGuests(); loadSos(); }, 15000);
       }
 
       function initMap() {
         if (map) return;
-        map = L.map('admin-map', { center: [23.8103, 90.4125], zoom: 13 });
-        tileLayer = L.tileLayer(cfg.STREET_TILE_URL, {
+        map = L.map('admin-map', { center: [23.8103, 90.4125], zoom: 14 });
+        tileLayer = L.tileLayer(cfg.STREET_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: cfg.STREET_ATTRIBUTION || '&copy; OpenStreetMap',
           maxZoom: 19
         }).addTo(map);
@@ -361,7 +565,7 @@
           document.getElementById('btn-map-mode').textContent = 'Street View';
         } else {
           mapMode = 'street';
-          tileLayer = L.tileLayer(cfg.STREET_TILE_URL, { maxZoom: 19 }).addTo(map);
+          tileLayer = L.tileLayer(cfg.STREET_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
           document.getElementById('btn-map-mode').textContent = 'Satellite View';
         }
       });
@@ -371,63 +575,60 @@
           .filter((g) => typeof g.latitude === 'number' && typeof g.longitude === 'number')
           .map((g) => [g.latitude, g.longitude]);
         if (pts.length > 0 && map) {
-          map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 16 });
+          map.fitBounds(L.latLngBounds(pts), { padding: [55, 55], maxZoom: 16 });
         }
       }
       document.getElementById('btn-fit').addEventListener('click', fitAllPins);
 
-      async function loadGuests() {
-        const { data } = await sb.from('simple_guests').select('*').order('last_seen_at', { ascending: false });
-        guestsCache = data || [];
-        markersLayer.clearLayers();
+      function scheduleLoadGuests() {
+        if (guestRenderTimer) clearTimeout(guestRenderTimer);
+        guestRenderTimer = setTimeout(loadGuests, 200);
+      }
 
+      function renderGuestList() {
         const listEl = document.getElementById('guest-list');
+        const query = (document.getElementById('guest-search').value || '').trim().toLowerCase();
         listEl.innerHTML = '';
-        let liveCount = 0;
 
         guestsCache.forEach((g) => {
           const ageSec = (Date.now() - new Date(g.last_seen_at).getTime()) / 1000;
           const hasCoords = typeof g.latitude === 'number' && typeof g.longitude === 'number';
           const isLive = g.sharing_enabled && hasCoords && ageSec < 180;
-          if (isLive) liveCount++;
+          const hasSos = activeSosGuestIds.has(g.id);
 
-          if (hasCoords) {
-            const icon = L.divIcon({
-              className: '',
-              html: `<div style="background:${isLive ? '#16a34a' : '#475569'};color:#fff;font-weight:800;font-size:13px;padding:4px 9px;border-radius:999px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.4);white-space:nowrap;">${escapeHtml(g.name)}</div>`,
-              iconSize: [0, 0]
-            });
-            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.latitude},${g.longitude}&travelmode=walking`;
-            L.marker([g.latitude, g.longitude], { icon })
-              .bindPopup(`<strong>${escapeHtml(g.name)}</strong><br/>Last seen: ${new Date(g.last_seen_at).toLocaleTimeString()}<br/><a href="${mapsUrl}" target="_blank" style="color:#2563eb;font-weight:bold;">Open Google Maps Directions</a>`)
-              .addTo(markersLayer);
-          }
+          if (statusFilter === 'live' && !isLive) return;
+          if (statusFilter === 'offline' && isLive) return;
+          if (query && !g.name.toLowerCase().includes(query)) return;
 
           const row = document.createElement('div');
           row.className = 'guest-row';
           const mapsBtn = hasCoords
-            ? `<a class="btn" style="text-decoration:none;padding:6px 10px;font-size:12px;" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${g.latitude},${g.longitude}&travelmode=walking">Directions</a>`
+            ? `<a class="btn" style="padding:7px 11px;font-size:12px;" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${g.latitude},${g.longitude}&travelmode=walking">🧭 Directions</a>`
             : '';
+          const sosBadge = hasSos ? '<span class="badge badge-sos">SOS</span> ' : '';
           row.innerHTML = `
-            <div style="cursor:pointer;" data-focus="${g.id}">
-              <div style="font-weight:800;font-size:15px;">${escapeHtml(g.name)} <span class="badge ${isLive ? 'badge-live' : 'badge-off'}">${isLive ? 'LIVE' : 'OFFLINE'}</span></div>
-              <div style="font-size:12px;color:#94a3b8;">Last seen: ${new Date(g.last_seen_at).toLocaleTimeString()}${hasCoords ? ` · ${g.latitude.toFixed(4)}, ${g.longitude.toFixed(4)}` : ' · No GPS yet'}</div>
+            <div style="cursor:pointer;min-width:0;" data-focus="${g.id}">
+              <div style="font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span>${escapeHtml(g.name)}</span>
+                ${sosBadge}
+                <span class="badge ${isLive ? 'badge-live' : 'badge-off'}">${isLive ? 'LIVE' : 'OFFLINE'}</span>
+              </div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
+                ${timeAgo(g.last_seen_at)}${hasCoords ? ` · ${g.latitude.toFixed(4)}, ${g.longitude.toFixed(4)}${g.accuracy ? ` (±${Math.round(g.accuracy)}m)` : ''}` : ' · Waiting for GPS'}
+              </div>
             </div>
-            <div style="display:flex;gap:6px;align-items:center;">
+            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
               ${mapsBtn}
-              <button class="btn ghost" style="padding:6px 10px;font-size:12px;" data-remove="${g.id}">Remove</button>
+              <button class="btn ghost" style="padding:7px 10px;font-size:12px;" data-remove="${g.id}">Remove</button>
             </div>
           `;
           listEl.appendChild(row);
         });
 
-        document.getElementById('count-live').textContent = String(liveCount);
-        document.getElementById('count-total').textContent = String(guestsCache.length);
-
         listEl.querySelectorAll('[data-focus]').forEach((el) => {
           el.addEventListener('click', () => {
             const g = guestsCache.find((x) => x.id === el.getAttribute('data-focus'));
-            if (g && typeof g.latitude === 'number') map.flyTo([g.latitude, g.longitude], 17);
+            if (g && typeof g.latitude === 'number') map.flyTo([g.latitude, g.longitude], 17, { duration: 0.5 });
           });
         });
         listEl.querySelectorAll('[data-remove]').forEach((el) => {
@@ -435,6 +636,60 @@
             await sb.from('simple_guests').delete().eq('id', el.getAttribute('data-remove'));
           });
         });
+      }
+
+      document.getElementById('guest-search').addEventListener('input', renderGuestList);
+      document.querySelectorAll('.filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          statusFilter = chip.getAttribute('data-filter');
+          renderGuestList();
+        });
+      });
+
+      async function loadGuests() {
+        const { data } = await sb.from('simple_guests').select('*').order('last_seen_at', { ascending: false });
+        guestsCache = data || [];
+        markersLayer.clearLayers();
+        let liveCount = 0;
+
+        guestsCache.forEach((g) => {
+          const ageSec = (Date.now() - new Date(g.last_seen_at).getTime()) / 1000;
+          const hasCoords = typeof g.latitude === 'number' && typeof g.longitude === 'number';
+          const isLive = g.sharing_enabled && hasCoords && ageSec < 180;
+          const hasSos = activeSosGuestIds.has(g.id);
+          if (isLive) liveCount++;
+
+          if (hasCoords) {
+            const acc = typeof g.accuracy === 'number' && g.accuracy > 0 ? Math.round(g.accuracy) : null;
+            const color = hasSos ? '#dc2626' : isLive ? '#16a34a' : '#475569';
+            if (acc && acc <= 500) {
+              L.circle([g.latitude, g.longitude], {
+                radius: acc,
+                color,
+                fillColor: color,
+                fillOpacity: 0.1,
+                weight: 1
+              }).addTo(markersLayer);
+            }
+            const icon = L.divIcon({
+              className: '',
+              html: `<div style="position:relative;transform:translate(-50%,-50%);width:max-content;min-width:34px;text-align:center;background:${color};color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.45);white-space:nowrap;">${hasSos ? '🚨 ' : ''}${escapeHtml(g.name)}</div>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0]
+            });
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.latitude},${g.longitude}&travelmode=walking`;
+            const accText = acc ? ` · ±${acc}m` : '';
+            L.marker([g.latitude, g.longitude], { icon })
+              .bindPopup(`<strong>${escapeHtml(g.name)}</strong><br/>${timeAgo(g.last_seen_at)}${accText}<br/><a href="${mapsUrl}" target="_blank" style="color:#2563eb;font-weight:bold;">Open Google Maps Directions</a>`)
+              .addTo(markersLayer);
+          }
+        });
+
+        document.getElementById('kpi-total').textContent = String(guestsCache.length);
+        document.getElementById('kpi-live').textContent = String(liveCount);
+        renderGuestList();
 
         if (!initialFitted && guestsCache.some((g) => typeof g.latitude === 'number')) {
           fitAllPins();
@@ -442,25 +697,29 @@
         }
       }
 
-      async function loadSos() {
+      async function loadSos(isRealtimeInsert) {
         const { data } = await sb
           .from('simple_sos')
           .select('*')
           .in('status', ['active', 'acknowledged'])
           .order('created_at', { ascending: false });
+        const list = data || [];
+        activeSosGuestIds = new Set(list.map((s) => s.guest_id));
+        document.getElementById('kpi-sos').textContent = String(list.length);
+        if (isRealtimeInsert && list.length > 0) playSosChime();
+
         const box = document.getElementById('sos-container');
         box.innerHTML = '';
-        (data || []).forEach((s) => {
+        list.forEach((s) => {
           const item = document.createElement('div');
           item.className = 'sos-item';
-          item.style.marginBottom = '10px';
           const dirBtn = typeof s.latitude === 'number'
-            ? `<a class="btn amber" style="text-decoration:none;" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}&travelmode=walking">🧭 Directions</a>`
+            ? `<a class="btn amber" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}&travelmode=walking">🧭 Directions</a>`
             : '';
           item.innerHTML = `
             <div>
-              <div style="font-weight:900;font-size:16px;color:#fecaca;">🚨 SOS: ${escapeHtml(s.guest_name)} (${s.status.toUpperCase()})</div>
-              <div style="font-size:13px;color:#fde68a;">Sent at ${new Date(s.created_at).toLocaleTimeString()}</div>
+              <div style="font-weight:900;font-size:16px;color:#fecaca;">🚨 SOS: ${escapeHtml(s.guest_name)} · ${s.status.toUpperCase()}</div>
+              <div style="font-size:13px;color:#fde68a;">Sent ${timeAgo(s.created_at)} (${new Date(s.created_at).toLocaleTimeString()})</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${dirBtn}
@@ -483,37 +742,53 @@
         });
       }
 
-      // Chat
+      // Ultra-Fast Optimistic Admin Chat
       const chatFeed = document.getElementById('admin-chat-feed');
       const seenMsgs = new Set();
 
-      function appendMessage(m) {
+      function appendMessage(m, replaceTempId) {
+        if (replaceTempId) {
+          const oldEl = document.getElementById('amsg-' + replaceTempId);
+          if (oldEl) oldEl.remove();
+        }
         if (seenMsgs.has(m.id)) return;
         seenMsgs.add(m.id);
         const div = document.createElement('div');
+        div.id = 'amsg-' + m.id;
         div.className = 'msg ' + (m.sender_role === 'admin' ? 'msg-admin' : 'msg-guest');
         const t = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         div.innerHTML = `<div class="msg-meta">${escapeHtml(m.sender_name)} · ${t}</div><div>${escapeHtml(m.message)}</div>`;
         chatFeed.appendChild(div);
         chatFeed.scrollTop = chatFeed.scrollHeight;
+        document.getElementById('kpi-msgs').textContent = String(seenMsgs.size);
       }
 
       async function loadMessages() {
         const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(120);
         chatFeed.innerHTML = '';
         seenMsgs.clear();
-        (data || []).forEach(appendMessage);
+        (data || []).forEach((m) => appendMessage(m));
+        document.getElementById('kpi-msgs').textContent = String(seenMsgs.size);
       }
 
       async function sendAdminChat(text) {
         const clean = text.trim();
         if (!clean) return;
+        const tempId = 'atmp-' + Date.now();
+        appendMessage({
+          id: tempId,
+          sender_id: 'admin',
+          sender_name: 'Tour Leader',
+          sender_role: 'admin',
+          message: clean,
+          created_at: new Date().toISOString()
+        });
         const { data } = await sb
           .from('simple_messages')
           .insert({ sender_id: 'admin', sender_name: 'Tour Leader', sender_role: 'admin', message: clean })
           .select('*')
           .single();
-        if (data) appendMessage(data);
+        if (data) appendMessage(data, tempId);
       }
 
       document.getElementById('admin-chat-form').addEventListener('submit', (e) => {
@@ -552,11 +827,10 @@
           updated_at: new Date().toISOString()
         });
         const msg = document.getElementById('info-saved');
-        msg.textContent = '✅ Saved & updated on all guest phones!';
+        msg.textContent = '✅ Saved & updated live on all guest phones!';
         setTimeout(() => (msg.textContent = ''), 3000);
       });
 
-      // Reset Tour Data
       document.getElementById('btn-clear-all').addEventListener('click', async () => {
         if (!confirm('Clear all guests, SOS alerts, and chat messages after the tour?')) return;
         await Promise.all([
@@ -571,12 +845,22 @@
 
       function subscribeRealtime() {
         sb.channel('ltt-simple-admin')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_guests' }, () => loadGuests())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_guests' }, scheduleLoadGuests)
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'simple_messages' }, (payload) => {
             if (payload.new) appendMessage(payload.new);
           })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'simple_sos' }, () => loadSos())
-          .subscribe();
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'simple_sos' }, () => {
+            loadSos(true);
+            scheduleLoadGuests();
+          })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'simple_sos' }, () => {
+            loadSos(false);
+            scheduleLoadGuests();
+          })
+          .subscribe((status) => {
+            document.getElementById('rt-status').textContent =
+              status === 'SUBSCRIBED' ? 'Realtime Connected' : 'Reconnecting...';
+          });
       }
     })();
   </script>
