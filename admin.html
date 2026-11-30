@@ -329,6 +329,15 @@
       cursor: pointer;
     }
     .preset-btn:hover { background: #1e3a8a; color: #fff; }
+  
+    .msg-sos-alert { align-self: stretch; max-width: 100%; background: rgba(127, 29, 29, 0.55); color: #fecaca; border: 1.5px solid #ef4444; border-left: 5px solid #ef4444; font-weight: 700; }
+    .msg-sos-ack { align-self: stretch; max-width: 100%; background: rgba(120, 53, 15, 0.45); color: #fde68a; border: 1.5px solid #f59e0b; border-left: 5px solid #f59e0b; font-weight: 700; }
+    .msg-sos-safe { align-self: stretch; max-width: 100%; background: rgba(6, 78, 59, 0.45); color: #a7f3d0; border: 1.5px solid #10b981; border-left: 5px solid #10b981; font-weight: 700; }
+    .sos-log-tag { display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px; background: #ef4444; color: #fff; margin-right: 6px; }
+    .sos-log-tag.ack { background: #d97706; }
+    .sos-log-tag.safe { background: #059669; }
+    .sos-map-link { display: inline-block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: #ef4444; color: #fff !important; font-size: 12px; font-weight: 800; text-decoration: none; }
+
   </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -739,12 +748,28 @@
 
         box.querySelectorAll('[data-ack]').forEach((b) => {
           b.addEventListener('click', async () => {
-            await sb.from('simple_sos').update({ status: 'acknowledged', updated_at: new Date().toISOString() }).eq('id', b.getAttribute('data-ack'));
+            const sid = b.getAttribute('data-ack');
+            const rec = list.find((x) => x.id === sid);
+            await sb.from('simple_sos').update({ status: 'acknowledged', updated_at: new Date().toISOString() }).eq('id', sid);
+            sb.from('simple_messages').insert({
+              sender_id: 'sos-ack:admin',
+              sender_name: 'Tour Leader',
+              sender_role: 'admin',
+              message: `🟡 SOS ACKNOWLEDGED: Tour Leader is assisting ${rec ? rec.guest_name : 'guest'}.`
+            }).then(() => {});
           });
         });
         box.querySelectorAll('[data-res]').forEach((b) => {
           b.addEventListener('click', async () => {
-            await sb.from('simple_sos').update({ status: 'resolved', updated_at: new Date().toISOString() }).eq('id', b.getAttribute('data-res'));
+            const sid = b.getAttribute('data-res');
+            const rec = list.find((x) => x.id === sid);
+            await sb.from('simple_sos').update({ status: 'resolved', updated_at: new Date().toISOString() }).eq('id', sid);
+            sb.from('simple_messages').insert({
+              sender_id: 'sos-resolved:admin',
+              sender_name: 'Tour Leader',
+              sender_role: 'admin',
+              message: `✅ SOS RESOLVED: Tour Leader marked ${rec ? rec.guest_name : 'guest'} as safe.`
+            }).then(() => {});
           });
         });
       }
@@ -752,6 +777,15 @@
       // Ultra-Fast Optimistic Admin Chat
       const chatFeed = document.getElementById('admin-chat-feed');
       const seenMsgs = new Set();
+
+      function formatAdminChatBody(text) {
+        const urlMatch = String(text || '').match(/https:\/\/www\.google\.com\/maps\?q=([-\d.]+,[-\d.]+)/);
+        const clean = escapeHtml(String(text || '').replace(/\s*\|\s*Map:\s*https:\/\/www\.google\.com\/maps\?q=[-\d.,]+/, ''));
+        if (urlMatch) {
+          return `${clean}<div><a class="sos-map-link" target="_blank" rel="noopener" href="${urlMatch[0]}">🧭 Open SOS Pin on Maps</a></div>`;
+        }
+        return clean;
+      }
 
       function appendMessage(m, replaceTempId) {
         if (replaceTempId) {
@@ -762,16 +796,32 @@
         seenMsgs.add(m.id);
         const div = document.createElement('div');
         div.id = 'amsg-' + m.id;
-        div.className = 'msg ' + (m.sender_role === 'admin' ? 'msg-admin' : 'msg-guest');
-        const t = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        div.innerHTML = `<div class="msg-meta">${escapeHtml(m.sender_name)} · ${t}</div><div>${escapeHtml(m.message)}</div>`;
+        const sid = String(m.sender_id || '');
+        const isSosAlert = sid.startsWith('sos-alert:');
+        const isSosAck = sid.startsWith('sos-ack:');
+        const isSosSafe = sid.startsWith('sos-safe:') || sid.startsWith('sos-resolved:');
+        const dt = new Date(m.created_at);
+        const t = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const dStr = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        if (isSosAlert || isSosAck || isSosSafe) {
+          div.className = 'msg ' + (isSosAlert ? 'msg-sos-alert' : isSosAck ? 'msg-sos-ack' : 'msg-sos-safe');
+          const tag = isSosAlert
+            ? '<span class="sos-log-tag">SOS LOG</span>'
+            : isSosAck
+              ? '<span class="sos-log-tag ack">SOS UPDATE</span>'
+              : '<span class="sos-log-tag safe">SOS SAFE</span>';
+          div.innerHTML = `<div class="msg-meta">${tag}${escapeHtml(m.sender_name)} · ${dStr} ${t}</div><div>${formatAdminChatBody(m.message)}</div>`;
+        } else {
+          div.className = 'msg ' + (m.sender_role === 'admin' ? 'msg-admin' : 'msg-guest');
+          div.innerHTML = `<div class="msg-meta">${escapeHtml(m.sender_name)} · ${t}</div><div>${escapeHtml(m.message)}</div>`;
+        }
         chatFeed.appendChild(div);
         chatFeed.scrollTop = chatFeed.scrollHeight;
         document.getElementById('kpi-msgs').textContent = String(seenMsgs.size);
       }
 
       async function loadMessages() {
-        const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(120);
+        const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(250);
         chatFeed.innerHTML = '';
         seenMsgs.clear();
         (data || []).forEach((m) => appendMessage(m));
@@ -839,10 +889,10 @@
       });
 
       document.getElementById('btn-clear-all').addEventListener('click', async () => {
-        if (!confirm('Clear all guests, SOS alerts, and chat messages after the tour?')) return;
+        if (!confirm('Clear guests and regular chat messages after the tour? (All SOS logs stay reserved in chat.)')) return;
         await Promise.all([
-          sb.from('simple_sos').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
-          sb.from('simple_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
+          sb.from('simple_sos').update({ status: 'resolved', updated_at: new Date().toISOString() }).in('status', ['active', 'acknowledged']),
+          sb.from('simple_messages').delete().not('sender_id', 'like', 'sos-%'),
           sb.from('simple_guests').delete().neq('id', '00000000-0000-0000-0000-000000000000')
         ]);
         loadGuests();

@@ -546,6 +546,15 @@
       font-weight: 700;
       margin-bottom: 14px;
     }
+  
+    .msg-sos-alert { align-self: stretch; max-width: 100%; background: #fef2f2; color: #991b1b; border: 2px solid #ef4444; border-left: 6px solid #dc2626; font-weight: 700; }
+    .msg-sos-ack { align-self: stretch; max-width: 100%; background: #fffbeb; color: #92400e; border: 1.5px solid #f59e0b; border-left: 6px solid #d97706; font-weight: 700; }
+    .msg-sos-safe { align-self: stretch; max-width: 100%; background: #ecfdf5; color: #065f46; border: 1.5px solid #10b981; border-left: 6px solid #059669; font-weight: 700; }
+    .sos-log-tag { display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; background: #dc2626; color: #fff; margin-right: 4px; }
+    .sos-log-tag.ack { background: #d97706; }
+    .sos-log-tag.safe { background: #059669; }
+    .sos-map-link { display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #dc2626; color: #fff !important; font-size: 13px; font-weight: 800; text-decoration: none; }
+
   </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -625,10 +634,10 @@
         <div class="info-grid">
           <div class="info-tile">
             <div>
-              <div class="info-label">Helpline</div>
-              <div id="info-leader" class="info-val">Call or WhatsApp</div>
+              <div class="info-label">Tour Leader</div>
+              <div id="info-leader" class="info-val">Tour Leader</div>
             </div>
-            <a id="btn-call-leader" class="action-chip green" href="tel:">📞 Call For Help</a>
+            <a id="btn-call-leader" class="action-chip green" href="tel:">📞 Call Leader</a>
           </div>
           <div class="info-tile">
             <div>
@@ -988,14 +997,16 @@
       }
 
       document.getElementById('sos-trigger-btn').addEventListener('click', async () => {
+        const lat = myCoords ? myCoords.lat : null;
+        const lng = myCoords ? myCoords.lng : null;
         const { data } = await sb
           .from('simple_sos')
           .insert({
             guest_id: me.id,
             guest_name: me.name,
             note: 'Requested immediate help',
-            latitude: myCoords ? myCoords.lat : null,
-            longitude: myCoords ? myCoords.lng : null,
+            latitude: lat,
+            longitude: lng,
             status: 'active'
           })
           .select('*')
@@ -1003,12 +1014,28 @@
         if (data) {
           activeSos = data;
           renderSos();
+          const mapPart = (typeof lat === 'number' && typeof lng === 'number')
+            ? ` | Map: https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`
+            : '';
+          const logMsg = `🚨 SOS ALERT: ${me.name} requested immediate help!${mapPart}`;
+          sb.from('simple_messages').insert({
+            sender_id: 'sos-alert:' + me.id,
+            sender_name: me.name,
+            sender_role: 'guest',
+            message: logMsg
+          }).then(() => {});
         }
       });
 
       document.getElementById('sos-safe-btn').addEventListener('click', async () => {
         if (!activeSos) return;
         await sb.from('simple_sos').update({ status: 'resolved', updated_at: new Date().toISOString() }).eq('id', activeSos.id);
+        sb.from('simple_messages').insert({
+          sender_id: 'sos-safe:' + me.id,
+          sender_name: me.name,
+          sender_role: 'guest',
+          message: `✅ SOS RESOLVED: ${me.name} marked themselves safe.`
+        }).then(() => {});
         activeSos = null;
         renderSos();
       });
@@ -1016,6 +1043,15 @@
       // Ultra-Fast Optimistic Chat
       const chatFeed = document.getElementById('chat-feed');
       const renderedMsgIds = new Set();
+
+      function formatChatBody(text) {
+        const urlMatch = String(text || '').match(/https:\/\/www\.google\.com\/maps\?q=([-\d.]+,[-\d.]+)/);
+        const clean = escapeHtml(String(text || '').replace(/\s*\|\s*Map:\s*https:\/\/www\.google\.com\/maps\?q=[-\d.,]+/, ''));
+        if (urlMatch) {
+          return `${clean}<div><a class="sos-map-link" target="_blank" rel="noopener" href="${urlMatch[0]}">📍 Open SOS Location</a></div>`;
+        }
+        return clean;
+      }
 
       function appendMessage(m, replaceTempId) {
         if (replaceTempId) {
@@ -1027,18 +1063,35 @@
 
         const div = document.createElement('div');
         div.id = 'msg-' + m.id;
-        const isMe = m.sender_id === me.id;
+        const sid = String(m.sender_id || '');
+        const isSosAlert = sid.startsWith('sos-alert:');
+        const isSosAck = sid.startsWith('sos-ack:');
+        const isSosSafe = sid.startsWith('sos-safe:') || sid.startsWith('sos-resolved:');
+        const isMe = sid === me.id;
         const isAdmin = m.sender_role === 'admin';
-        div.className = 'msg ' + (isAdmin ? 'msg-admin' : isMe ? 'msg-me' : 'msg-other');
-        const t = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const badge = isAdmin ? '<span class="leader-tag">LEADER</span>' : '';
-        div.innerHTML = `<div class="msg-meta">${badge}<span>${escapeHtml(isMe ? 'You' : m.sender_name)}</span><span>· ${t}</span></div><div>${escapeHtml(m.message)}</div>`;
+        const dt = new Date(m.created_at);
+        const t = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const dStr = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+
+        if (isSosAlert || isSosAck || isSosSafe) {
+          div.className = 'msg ' + (isSosAlert ? 'msg-sos-alert' : isSosAck ? 'msg-sos-ack' : 'msg-sos-safe');
+          const tag = isSosAlert
+            ? '<span class="sos-log-tag">SOS LOG</span>'
+            : isSosAck
+              ? '<span class="sos-log-tag ack">SOS UPDATE</span>'
+              : '<span class="sos-log-tag safe">SOS SAFE</span>';
+          div.innerHTML = `<div class="msg-meta">${tag}<span>${escapeHtml(m.sender_name)}</span><span>· ${dStr} ${t}</span></div><div>${formatChatBody(m.message)}</div>`;
+        } else {
+          div.className = 'msg ' + (isAdmin ? 'msg-admin' : isMe ? 'msg-me' : 'msg-other');
+          const badge = isAdmin ? '<span class="leader-tag">LEADER</span>' : '';
+          div.innerHTML = `<div class="msg-meta">${badge}<span>${escapeHtml(isMe ? 'You' : m.sender_name)}</span><span>· ${t}</span></div><div>${escapeHtml(m.message)}</div>`;
+        }
         chatFeed.appendChild(div);
         chatFeed.scrollTop = chatFeed.scrollHeight;
       }
 
       async function loadMessages() {
-        const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(100);
+        const { data } = await sb.from('simple_messages').select('*').order('created_at', { ascending: true }).limit(250);
         chatFeed.innerHTML = '';
         renderedMsgIds.clear();
         (data || []).forEach((m) => appendMessage(m));
